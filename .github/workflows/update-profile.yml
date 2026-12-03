@@ -4,10 +4,12 @@ on:
   schedule:
     - cron: "5 15 6 2 *" # 2/7 0:05 JST（誕生日）
     - cron: "5 15 31 3 *" # 4/1 0:05 JST（進級）
+    - cron: "17 0 1 * *" # 毎月1日 9:17 JST（60日での自動無効化を防ぐ）
   workflow_dispatch:
 
 permissions:
   contents: write
+  actions: write
 
 jobs:
   update:
@@ -28,3 +30,13 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -am "Update age and grade"
           git push
+
+  keepalive:
+    # 公開リポジトリの定期実行は、60日間動きがないと自動で無効になる。
+    # 毎月このワークフローを有効化し直し、無効化までの日数を数え直させる。
+    runs-on: ubuntu-latest
+    steps:
+      - name: Re-enable this workflow
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/update-profile.yml/enable"
